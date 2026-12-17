@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strangers Hub — Safe Online Chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    .container { max-width: 440px; width: 100%; background: #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
+    .header { text-align: center; margin-bottom: 16px; }
+    h1 { font-size: 25px; color: #38bdf8; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; }
+    .badge { display: inline-block; background: #064e3b; color: #6ee7b7; padding: 4px 10px; border-radius: 20px; font-size: 12px; }
+    .btn { display: block; width: 100%; padding: 12px; margin: 8px 0; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; background: #0284c7; color: #fff; }
+    .btn.secondary { background: #334155; }
+    .btn.danger { background: #991b1b; }
+    .btn.small { padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; margin: 4px 4px 0 0; }
+    .screen { display: none; margin-top: 10px; }
+    .screen.active { display: block; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin: 10px 0 4px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 14px; }
+    .chat-box { height: 220px; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin: 12px 0; }
+    .msg { padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; max-width: 82%; word-wrap: break-word; }
+    .msg.them { background: #334155; color: #f8fafc; }
+    .msg.me { background: #0284c7; color: #fff; margin-left: auto; text-align: right; }
+    .chat-form { display: flex; gap: 8px; }
+    .status-bar { font-size: 12px; color: #94a3b8; background: #0f172a; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    footer { margin-top: 16px; text-align: center; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">Text Chat Only • Safe Community</div>
+      <h1>Strangers Hub</h1>
+      <p class="subtitle">Connect safely by interest or random match. No phone number or location shared.</p>
+    </div>
+
+    <!-- Home Screen -->
+    <div id="homeScreen" class="screen active">
+      <div class="status-bar">
+        <span id="profileSummary">Guest • Age Group: 18+</span>
+        <span style="color:#6ee7b7;">● Online</span>
+      </div>
+      <button class="btn" onclick="openChat('Random Match')">Random Chat</button>
+      <button class="btn" onclick="openChat('Interest Match')">Interest Matching</button>
+      <button class="btn secondary" onclick="openChat('Friends Chat')">Friends Chat</button>
+      <button class="btn secondary" onclick="openChat('Group Chatroom')">Group Chatrooms</button>
+      <button class="btn secondary" onclick="showScreen('profileScreen')">User Profile & Age Filter</button>
+    </div>
+
+    <!-- Profile Screen -->
+    <div id="profileScreen" class="screen">
+      <h3 style="margin-bottom:6px; color:#38bdf8;">User Profile</h3>
+      <label for="usernameInput">Nickname</label>
+      <input id="usernameInput" type="text" placeholder="Enter nickname (no real name needed)" />
+
+      <label for="ageGroupSelect">Age Group (Safe Matching)</label>
+      <select id="ageGroupSelect">
+        <option value="13-17">13–17 (Teen Room)</option>
+        <option value="18+" selected>18+ (Adult Room)</option>
+      </select>
+
+      <label for="interestInput">Interest Tag</label>
+      <input id="interestInput" type="text" placeholder="e.g. Coding, Football, Music" />
+
+      <button class="btn" onclick="saveProfile()">Save Profile</button>
+      <button class="btn secondary" onclick="showScreen('homeScreen')">Back to Home</button>
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="chatScreen" class="screen">
+      <div class="status-bar">
+        <span id="chatTitle">Chat</span>
+        <div>
+          <button class="btn small danger" onclick="reportUser()">Report</button>
+          <button class="btn small secondary" onclick="blockUser()">Block</button>
+        </div>
+      </div>
+
+      <div id="chatBox" class="chat-box"></div>
+
+      <form class="chat-form" onsubmit="sendMessage(event)">
+        <input id="msgInput" type="text" placeholder="Type a safe text message..." required />
+        <button class="btn small" style="margin:0;" type="submit">Send</button>
+      </form>
+
+      <button class="btn secondary" style="margin-top:10px;" onclick="showScreen('homeScreen')">Leave Chat</button>
+    </div>
+
+    <footer>Strangers Hub © 2026 • Report & Block Protection</footer>
+  </div>
+
+  <script>
+    let userProfile = {
+      name: "Guest",
+      ageGroup: "18+",
+      interest: "General"
+    };
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+    }
+
+    function saveProfile() {
+      const nameVal = document.getElementById("usernameInput").value.trim();
+      const ageVal = document.getElementById("ageGroupSelect").value;
+      const interestVal = document.getElementById("interestInput").value.trim();
+
+      userProfile.name = nameVal || "Guest";
+      userProfile.ageGroup = ageVal;
+      userProfile.interest = interestVal || "General";
+
+      document.getElementById("profileSummary").innerText =
+        `${userProfile.name} • ${userProfile.ageGroup} • ${userProfile.interest}`;
+
+      showScreen("homeScreen");
+    }
+
+    function openChat(mode) {
+      document.getElementById("chatTitle").innerText = `${mode} (${userProfile.ageGroup})`;
+      const box = document.getElementById("chatBox");
+      box.innerHTML = `<div class="msg them">Connected to ${mode} (${userProfile.ageGroup} safe space). Keep chat respectful!</div>`;
+      showScreen("chatScreen");
+    }
+
+    function sendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const box = document.getElementById("chatBox");
+      const myMsg = document.createElement("div");
+      myMsg.className = "msg me";
+      myMsg.innerText = text;
+      box.appendChild(myMsg);
+      input.value = "";
+      box.scrollTop = box.scrollHeight;
+
+      setTimeout(() => {
+        const reply = document.createElement("div");
+        reply.className = "msg them";
+        reply.innerText = "Got your message! (Real-time database will connect next)";
+        box.appendChild(reply);
+        box.scrollTop = box.scrollHeight;
+      }, 600);
+    }
+
+    function reportUser() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="msg them" style="background:#7f1d1d;">User reported for safety review.</div>`;
+    }
+
+    function blockUser() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = `<div class="msg them" style="background:#334155;">User blocked. You will no longer see messages from this user.</div>`;
+    }
+  </script>
+</body>
+</html>
